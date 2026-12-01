@@ -1,0 +1,19 @@
+{
+  "name": "Verificador de Combustível · Booker",
+  "short_name": "Verificador",
+  "description": "Verifica se o combustível está dentro da especificação da ANP antes da descarga.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "pt-BR",
+  "background_color": "#111214",
+  "theme_color": "#111214",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -148,7 +148,38 @@ tr:nth-child(even) td{background:#f8f9fb}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
-@media print{header .tbtn,.tabs,.banner,.row,.btn,footer{display:none!important}.pane{display:none!important}#p-verif{display:block!important}#formArea{display:none}}
+/* LAUDO */
+#laudoModal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none;overflow:auto;padding:16px 10px 40px}
+#laudoModal.on{display:block}
+.lacts{max-width:800px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.laudo{background:#fff;color:#111;max-width:800px;margin:0 auto;padding:28px 30px;border-radius:6px;font-size:12.5px;line-height:1.45;font-family:Arial,Helvetica,sans-serif}
+.laudo .lh{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #111;padding-bottom:10px;gap:10px}
+.laudo .lg{display:flex;align-items:center;gap:8px}.laudo .lg b{font-family:"Arial Black",Arial,sans-serif;font-size:20px;letter-spacing:1px;color:#3a3a3a}
+.laudo .lg small{display:block;color:#3a3a3a;font-size:10.5px}
+.laudo .num{text-align:right;font-size:11px}.laudo .num b{font-size:14px;display:block}
+.laudo h1{font-size:16px;text-align:center;margin:14px 0 2px;letter-spacing:.5px}
+.laudo .sub{text-align:center;font-size:11px;color:#555;margin-bottom:12px}
+.laudo h4{margin:14px 0 6px;font-size:12px;background:#111;color:#FED500;padding:5px 8px;text-transform:uppercase;letter-spacing:.5px}
+.laudo table{width:100%;border-collapse:collapse;font-size:12px}
+.laudo td,.laudo th{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left;background:#fff;color:#111;font-style:normal;text-transform:none;border-radius:0}
+.laudo th{background:#f1f1f1!important;font-size:11px}
+.laudo .kv td:nth-child(odd){background:#f7f7f7;font-weight:700;width:22%}
+.laudo .ok{color:#15803d;font-weight:700}.laudo .no{color:#b91c1c;font-weight:700}
+.laudo .concl{border:2px solid;padding:10px;margin-top:12px;font-size:13px}
+.laudo .concl.ok{border-color:#15803d;background:#f0fdf4}.laudo .concl.no{border-color:#b91c1c;background:#fef2f2}
+.laudo .ass{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:38px;text-align:center;font-size:11px}
+.laudo .ass div{border-top:1px solid #111;padding-top:4px}
+.laudo .rod{margin-top:16px;border-top:1px solid #ccc;padding-top:8px;font-size:10px;color:#555}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff!important;padding:0}
+  body>*:not(#laudoModal){display:none!important}
+  #laudoModal{position:static;display:block!important;background:#fff;padding:0;overflow:visible}
+  .lacts{display:none!important}
+  .laudo{max-width:none;padding:0;border-radius:0}
+  .laudo h4{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .laudo .concl,.laudo th,.laudo .kv td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body data-tema="amarelo">
@@ -201,6 +232,11 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
           <div><label>Placa do caminhão</label><input id="fPlaca" placeholder="ABC1D23" style="text-transform:uppercase"></div>
           <div><label>Responsável pelo teste</label><input id="fResp" placeholder="Nome"></div>
           <div><label>Distribuidora</label><input id="fDist" placeholder="Ex: Vibra, Ipiranga..."></div>
+          <div><label>CNPJ do posto</label><input id="fCnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></div>
+          <div><label>Motorista</label><input id="fMot" placeholder="Nome do motorista"></div>
+          <div><label>Nº dos lacres</label><input id="fLacre" placeholder="Ex: 123456 / 123457"></div>
+          <div><label>Nº amostra-testemunha</label><input id="fAmostra" placeholder="Nº do lacre do frasco"></div>
+          <div style="grid-column:1/-1"><label>Observações</label><input id="fObs" placeholder="Opcional"></div>
         </div>
       </div>
 
@@ -303,6 +339,11 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
     <div class="row"><button class="btn x" id="fecharTema" style="width:100%"><span>Fechar</span></button></div>
   </div>
 </div>
+<div id="laudoModal"><div class="lacts">
+  <button class="btn ac x" onclick="window.print()"><span>Imprimir / salvar PDF</span></button>
+  <button class="btn x" id="lWhats"><span>Enviar resumo</span></button>
+  <button class="btn ghost x" onclick="$('#laudoModal').classList.remove('on')"><span>Fechar</span></button></div>
+  <div class="laudo" id="laudo"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -487,8 +528,9 @@ function verificar(){
   add('Cor',$('#cCor').selectedOptions[0].text,'cor típica do produto',$('#cCor').value==='ok');
   const conf=checks.every(c=>c.ok);
   const reg={id:Date.now(),data:$('#fData').value||new Date().toISOString().slice(0,16),posto:$('#fPosto').value.trim(),nf:$('#fNf').value.trim(),
-    placa:$('#fPlaca').value.trim().toUpperCase(),resp:$('#fResp').value.trim(),dist:$('#fDist').value.trim(),prod:p.nome,checks,conf};
-  store.set('booker_ident',{posto:reg.posto,resp:reg.resp});
+    placa:$('#fPlaca').value.trim().toUpperCase(),resp:$('#fResp').value.trim(),dist:$('#fDist').value.trim(),prod:p.nome,tipo:p.tipo,pid:prodAtual,cnpj:$('#fCnpj').value.trim(),mot:$('#fMot').value.trim(),lacre:$('#fLacre').value.trim(),amostra:$('#fAmostra').value.trim(),obs:$('#fObs').value.trim(),checks,conf};
+  reg.cod=codigo(reg);
+  store.set('booker_ident',{posto:reg.posto,resp:reg.resp,cnpj:reg.cnpj});
   const h=store.get('booker_hist',[]);h.unshift(reg);store.set('booker_hist',h.slice(0,500));
   mostraResultado(reg);
 }
@@ -505,7 +547,7 @@ function mostraResultado(r){
      <li>Guarde a amostra lacrada e etiquetada (produto, NF, placa, data).</li></ol></div>`}
    <div style="padding:14px 16px" class="row">
      <button class="btn ac x" onclick="compartilhar(${r.id})"><span>Enviar no WhatsApp</span></button>
-     <button class="btn ghost x" onclick="window.print()"><span>Imprimir</span></button>
+     <button class="btn x" onclick="abrirLaudo(${r.id})"><span>Laudo</span></button>
      <button class="btn ghost x" onclick="novoTeste()"><span>Novo teste</span></button>
    </div>
    <div class="small" style="padding:0 16px 14px">Conversão para 20 °C: gasolina e diesel pela Tabela I da Resolução ANP 894/2022; etanol pela NBR 5992. Leia a densidade com 0,0005 g/mL e a temperatura com 0,5 °C.</div></div>`;
@@ -513,7 +555,7 @@ function mostraResultado(r){
 function texto(r){return `*VERIFICADOR DE COMBUSTÍVEL · BOOKER*\n${r.conf?'✅ CONFORME':'❌ NÃO CONFORME'}\nProduto: ${r.prod}\n${r.posto?'Posto: '+r.posto+'\n':''}Data: ${r.data.replace('T',' ')}\n${r.nf?'NF: '+r.nf+'\n':''}${r.placa?'Placa: '+r.placa+'\n':''}${r.dist?'Distribuidora: '+r.dist+'\n':''}${r.resp?'Responsável: '+r.resp+'\n':''}\n`+r.checks.map(c=>`${c.ok?'✅':'❌'} ${c.item}: ${c.valor} (limite ${c.limite})`).join('\n')}
 function compartilhar(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;const t=texto(r);
   if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
-function novoTeste(){$('#resultado').innerHTML='';renderCampos();$('#fNf').value='';$('#fPlaca').value='';$('#fData').value=agora();window.scrollTo({top:0,behavior:'smooth'})}
+function novoTeste(){$('#resultado').innerHTML='';renderCampos();['#fNf','#fPlaca','#fMot','#fLacre','#fAmostra','#fObs'].forEach(i=>$(i).value='');$('#fData').value=agora();window.scrollTo({top:0,behavior:'smooth'})}
 function agora(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 $('#btnVerif').onclick=verificar;
 
@@ -531,11 +573,53 @@ function gerarTab(){const tp=$('#gProd').value==='eta'?'eta':'petro';let ini=num
   $('#gTab').innerHTML=h+'</table>'}
 ['#gProd','#gFx'].forEach(i=>$(i).onchange=gerarTab);$('#gIni').oninput=gerarTab;
 
+/* ===================== LAUDO ===================== */
+function codigo(r){const t=[r.id,r.data,r.posto,r.nf,r.placa,r.prod,r.conf,...r.checks.map(c=>c.valor+c.ok)].join('|');let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(16).toUpperCase().padStart(8,'0')}
+function dataBR(d){if(!d)return '';const[a,h]=d.split('T');const[y,m,dd]=a.split('-');return `${dd}/${m}/${y}${h?' '+h:''}`}
+function numLaudo(r){const d=(r.data||'').slice(0,10).replace(/-/g,'');return 'VC-'+d+'-'+String(r.id).slice(-5)}
+function tipoDe(r){return r.tipo||(/Etanol/.test(r.prod)?'eta':/Diesel/.test(r.prod)?'dsl':'gas')}
+function metodo(item,tipo){
+  if(/etanol anidro/.test(item))return 'Teste da proveta (ABNT NBR 13992)';
+  if(/Massa/.test(item))return tipo==='eta'?'Termodensímetro + tabelas ABNT NBR 5992':'Termodensímetro (ABNT NBR 7148) + Tabela I Res. ANP 894/2022';
+  if(/alcoólico/.test(item))return 'ABNT NBR 5992';
+  if(/Aspecto/.test(item))return 'Visual (ABNT NBR 14954)';
+  return 'Visual';}
+function especif(tipo){return tipo==='eta'?'Resolução ANP nº 907/2022':tipo==='dsl'?'Resolução ANP nº 968/2024':'Resolução ANP nº 807/2020 e alterações'}
+function abrirLaudo(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;const tp=tipoDe(r),cod=r.cod||codigo(r);
+  const kv=(a,b,c,d)=>`<tr><td>${a}</td><td>${esc(b)||'—'}</td><td>${c}</td><td>${esc(d)||'—'}</td></tr>`;
+  $('#laudo').innerHTML=`
+  <div class="lh"><div class="lg"><svg viewBox="0 0 46 56" width="30" height="37"><path d="M2.2 .8H40.8V6.7L28.3 24.5 .8 6.3V2.2Q.8 .8 2.2 .8Z" fill="#E59330"/><path d="M0 8.2 30 27.4 45.6 38.6V55.4H3.2Q0 55.4 0 52.2Z" fill="#FED500"/></svg>
+    <div><b>BOOKER<sup style="font-size:9px">®</sup></b><small>inteligência de negócios</small></div></div>
+    <div class="num">Laudo nº<b>${numLaudo(r)}</b>Emitido em ${new Date().toLocaleString('pt-BR')}</div></div>
+  <h1>LAUDO DE ANÁLISE DE COMBUSTÍVEL NO RECEBIMENTO</h1>
+  <div class="sub">Análises de campo realizadas antes da descarga, conforme Cartilha do Posto Revendedor da ANP</div>
+  <h4>1. Identificação</h4>
+  <table class="kv">
+   ${kv('Posto / unidade',r.posto,'CNPJ',r.cnpj)}
+   ${kv('Data e hora da análise',dataBR(r.data),'Produto',r.prod)}
+   ${kv('Nota fiscal',r.nf,'Distribuidora',r.dist)}
+   ${kv('Placa do veículo',r.placa,'Motorista',r.mot)}
+   ${kv('Nº dos lacres',r.lacre,'Amostra-testemunha',r.amostra)}
+   ${kv('Responsável pela análise',r.resp,'Especificação',especif(tp))}
+  </table>
+  <h4>2. Resultados</h4>
+  <table><tr><th>Ensaio</th><th>Método</th><th>Resultado</th><th>Limite</th><th>Situação</th></tr>
+   ${r.checks.map(c=>`<tr><td><b>${esc(c.item)}</b></td><td>${metodo(c.item,tp)}</td><td>${esc(c.valor)}</td><td>${esc(c.limite)}</td><td class="${c.ok?'ok':'no'}">${c.ok?'CONFORME':'NÃO CONFORME'}</td></tr>`).join('')}
+  </table>
+  <div class="concl ${r.conf?'ok':'no'}"><b>CONCLUSÃO: ${r.conf?'PRODUTO CONFORME — RECEBIMENTO LIBERADO':'PRODUTO NÃO CONFORME — RECEBIMENTO RECUSADO'}</b><br>
+   ${r.conf?'Todos os ensaios de campo atenderam aos limites da especificação vigente.':'Um ou mais ensaios ficaram fora da especificação. Produto não descarregado; amostra-testemunha retida e distribuidora comunicada.'}</div>
+  ${r.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(r.obs)}</p>`:''}
+  <div class="ass"><div>Responsável pela análise<br>${esc(r.resp)||'&nbsp;'}</div><div>Motorista<br>${esc(r.mot)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div></div>
+  <div class="rod">Densidade convertida para 20 °C pela Tabela I da Resolução ANP nº 894/2022 (gasolina e diesel) e pela ABNT NBR 5992 (etanol). Análises de campo com caráter de controle de recebimento; não substituem ensaio em laboratório.
+   Guardar este laudo junto com a nota fiscal e a amostra-testemunha. Código de controle: <b>${cod}</b> · Gerado pelo Verificador de Combustível Booker®.</div>`;
+  $('#lWhats').onclick=()=>compartilhar(r.id);
+  $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
+
 /* ===================== HISTÓRICO ===================== */
 function renderHist(){const h=store.get('booker_hist',[]);
   $('#hlist').innerHTML=h.length?h.map(r=>`<div class="hi"><span class="badge x ${r.conf?'ok':'bad'}">${r.conf?'OK':'NÃO'}</span>
    <div class="info"><b>${esc(r.prod)}${r.posto?' · '+esc(r.posto):''}</b><div>${esc(r.data.replace('T',' '))}${r.nf?' · NF '+esc(r.nf):''}${r.placa?' · '+esc(r.placa):''}</div></div>
-   <button class="mini x" onclick="verReg(${r.id})">Ver</button><button class="mini x" onclick="compartilhar(${r.id})">Enviar</button></div>`).join('')
+   <button class="mini x" onclick="verReg(${r.id})">Ver</button><button class="mini x" style="background:var(--dark);color:#fff" onclick="abrirLaudo(${r.id})">Laudo</button><button class="mini x" onclick="compartilhar(${r.id})">Enviar</button></div>`).join('')
    :`<div style="text-align:center;padding:20px">${svg(gota(60,60,1.1,'pisca'),'0 0 120 110').replace('<svg','<svg width="110"')}<p class="small">Nenhum teste salvo ainda.</p></div>`}
 function verReg(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;document.querySelector('.tab[data-p=p-verif]').click();mostraResultado(r)}
 $('#btnLimpar').onclick=()=>{if(confirm('Apagar todo o histórico deste aparelho?')){store.set('booker_hist',[]);renderHist()}};
@@ -628,7 +712,7 @@ function renderManual(){
 /* ===================== INIT ===================== */
 (function(){
   setTema(store.get('booker_tema','amarelo'));
-  const id=store.get('booker_ident',{});$('#fPosto').value=id.posto||'';$('#fResp').value=id.resp||'';$('#fData').value=agora();
+  const id=store.get('booker_ident',{});$('#fPosto').value=id.posto||'';$('#fResp').value=id.resp||'';$('#fCnpj').value=id.cnpj||'';$('#fData').value=agora();
   renderProds();renderCampos();renderManual();atualizaLimDiesel();gerarTab();
 })();
 </script>

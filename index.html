@@ -148,6 +148,15 @@ tr:nth-child(even) td{background:#f8f9fb}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
+/* AFERICAO */
+.bico{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 92px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #eef0f3}
+.bico .nm b{display:block;font-size:15px}.bico .nm small{color:var(--muted);font-size:12px}
+.st{display:inline-block;padding:6px 8px;border-radius:6px;font-size:11px;color:#fff;text-align:center;transform:skewX(-10deg);width:100%}
+.st.ok{background:var(--ok)}.st.att{background:var(--warn)}.st.rep{background:var(--bad)}.st.na{background:#9ca3af}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--field);border-radius:14px;padding:10px 12px}.kpi small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}.kpi b{font-size:18px}
+.kpi.bad{background:#fdecec}.kpi.bad b{color:var(--bad)}.kpi.good b{color:var(--ok)}
+@media(max-width:560px){.bico{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bico .nm{grid-column:1/-1}.bico .st{grid-column:1/-1}}
 /* LAUDO */
 #laudoModal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none;overflow:auto;padding:16px 10px 40px}
 #laudoModal.on{display:block}
@@ -216,6 +225,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
     <button class="tab x on" data-p="p-verif">Verificar</button>
     <button class="tab x" data-p="p-manual">Manual</button>
     <button class="tab x" data-p="p-lim">Limites ANP</button>
+    <button class="tab x" data-p="p-afer">Aferição</button>
     <button class="tab x" data-p="p-tab">Tabelas</button>
     <button class="tab x" data-p="p-hist">Histórico</button>
   </nav>
@@ -291,6 +301,13 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
         <b>Fontes:</b> Resolução ANP 807/2020 e revisão de 2025 (gasolina E30), Resolução ANP 907/2022 (etanol), Resolução ANP 968/2024 (diesel), Resolução ANP 894/2022 (tabelas de conversão), NBR 5992 e Cartilha do Posto Revendedor da ANP (7ª ed., 2026). Confira se houve mudança de mistura obrigatória antes de usar.
       </p>
     </div>
+  </section>
+
+  <!-- AFERICAO -->
+  <section class="pane" id="p-afer">
+    <div class="card" id="aStatus"></div>
+    <div class="mnav" id="aNav"></div>
+    <div id="aBody"></div>
   </section>
 
   <!-- TABELAS -->
@@ -377,7 +394,7 @@ $('#mTema').onclick=e=>{if(e.target.id==='mTema')$('#mTema').classList.remove('o
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));
-  if(b.dataset.p==='p-hist')renderHist();window.scrollTo({top:0,behavior:'smooth'})});
+  if(b.dataset.p==='p-hist')renderHist();if(b.dataset.p==='p-afer')renderAfer();window.scrollTo({top:0,behavior:'smooth'})});
 
 /* ===================== DESENHOS (cartoon SVG) ===================== */
 const K='#1d1d1f', ST=`stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -405,6 +422,14 @@ function proveta(x,y,w,h,camadas=[],o={}){
   return g}
 function seta(d){return `<path d="${d}" fill="none" stroke="var(--accent2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
 function balao(x,y,w,txt,fs=13){return `<g><rect x="${x}" y="${y}" width="${w}" height="30" rx="12" fill="#fff" ${ST}/><text x="${x+w/2}" y="${y+20}" text-anchor="middle" font-size="${fs}" font-weight="900" font-style="italic" fill="${K}">${txt}</text></g>`}
+function medida20(x,y,nivel){/* medida-padrão 20 L com visor no gargalo; nivel em mL (-100..100) */
+  const ny=y+46-nivel*0.18;
+  return `<g><rect x="${x}" y="${y+60}" width="70" height="80" rx="14" fill="#cfd6dd" ${ST}/><path d="M${x+6} ${y+62} q29 -18 58 0" fill="#b9c1ca" ${ST}/>
+  <rect x="${x+25}" y="${y}" width="20" height="62" rx="4" fill="#cfd6dd" ${ST}/><rect x="${x+29}" y="${y+10}" width="12" height="44" rx="2" fill="${COR.vidro}" ${ST}/>
+  <rect x="${x+30}" y="${ny}" width="10" height="${y+53-ny}" fill="${COR.gas}"/>
+  ${[-2,-1,0,1,2].map(k=>`<line x1="${x+45}" y1="${y+46-k*9}" x2="${x+52}" y2="${y+46-k*9}" stroke="${K}" stroke-width="${k===0?3:1.5}"/>`).join('')}
+  <text x="${x+55}" y="${y+50}" font-size="10" font-weight="900" fill="${K}">0</text>
+  <text x="${x+35}" y="${y+112}" text-anchor="middle" font-size="13" font-weight="900" font-style="italic" fill="${K}">20 L</text></g>`}
 function caminhao(x,y){return `<g transform="translate(${x} ${y})">
   <rect x="0" y="10" width="120" height="58" rx="22" fill="#dfe4ea" ${ST}/>
   <rect x="122" y="22" width="44" height="46" rx="8" fill="var(--accent)" ${ST}/>
@@ -559,6 +584,139 @@ function novoTeste(){$('#resultado').innerHTML='';renderCampos();['#fNf','#fPlac
 function agora(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 $('#btnVerif').onclick=verificar;
 
+/* ===================== AFERIÇÃO SEMANAL ===================== */
+const PRODS_BICO=['Gasolina comum','Gasolina aditivada','Gasolina premium','Etanol','Etanol aditivado','Diesel S10','Diesel S10 aditivado','Diesel S500'];
+let aView='nova',editBico=null;
+const bicos=()=>store.get('booker_bicos',[]);
+const afers=()=>store.get('booker_afer',[]);
+const cfgA=()=>store.get('booker_afer_cfg',{tol:'sim',medida:'',selo:'',verif:'',valid:''});
+function limites(tol){return tol==='assim'?{lo:-60,hi:100,txt:'−60 mL a +100 mL'}:{lo:-100,hi:100,txt:'±100 mL'}}
+const nv=e=>(e===null||e===undefined||e==='')?NaN:+e;
+function statusLeit(e,tol){e=nv(e);if(isNaN(e))return'na';const L=limites(tol);if(e<L.lo||e>L.hi)return'rep';if(e<=L.lo*0.6||e>=L.hi*0.6)return'att';return'ok'}
+const ST_TXT={ok:'APROVADO',att:'ATENÇÃO',rep:'REPROVADO',na:'NÃO AFERIDO'};
+function piorStatus(a,b){const o=['na','ok','att','rep'];return o.indexOf(a)>o.indexOf(b)?a:b}
+function statusBico(it,tol){const s1=statusLeit(it.l1,tol),s2=statusLeit(it.l2,tol);return isNaN(nv(it.l2))?s1:(s1==='na'?'na':piorStatus(s1,s2))}
+function fmtMl(e){e=nv(e);return isNaN(e)?'—':(e>0?'+':'')+e+' mL'}
+function addDias(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function dBR(d){return d?new Date(d).toLocaleDateString('pt-BR'):'—'}
+function postos(){return [...new Set(bicos().map(b=>b.posto).filter(Boolean))]}
+
+function renderAfer(){
+  const ult=afers()[0],c=cfgA(),hoje=new Date();
+  let html='<h2 class="x">Aferição <em>semanal</em> das bombas</h2><div class="kpis">';
+  if(ult){const prox=addDias(ult.data,7),venc=prox<hoje;
+    html+=`<div class="kpi"><small>Última aferição</small><b>${dBR(ult.data)}</b></div><div class="kpi ${venc?'bad':'good'}"><small>Próxima até</small><b>${dBR(prox)}${venc?' · VENCIDA':''}</b></div>
+     <div class="kpi ${ult.conf?'good':'bad'}"><small>Resultado</small><b>${ult.conf?'Todos aprovados':'Com reprovação'}</b></div>`}
+  else html+='<div class="kpi bad"><small>Última aferição</small><b>Nenhuma ainda</b></div>';
+  const mv=c.valid&&new Date(c.valid)<hoje;
+  html+=`<div class="kpi ${!c.valid||mv?'bad':'good'}"><small>Medida-padrão 20 L</small><b>${c.valid?(mv?'VENCIDA ':'válida até ')+dBR(c.valid):'Cadastrar'}</b></div><div class="kpi"><small>Bicos cadastrados</small><b>${bicos().length}</b></div></div>`;
+  $('#aStatus').innerHTML=html;
+  const views=[['nova','Nova aferição'],['bicos','Cadastro de bicos'],['medida','Medida-padrão'],['salvas','Aferições salvas']];
+  $('#aNav').innerHTML=views.map(([k,n])=>`<button class="chip x ${k===aView?'on':''}" data-a="${k}">${n}</button>`).join('');
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aView=b.dataset.a;renderAfer()});
+  ({nova:viewNova,bicos:viewBicos,medida:viewMedida,salvas:viewSalvas})[aView]();
+}
+function viewNova(){
+  const ps=postos(),c=cfgA(),posto=store.get('booker_afer_posto',ps[0]||'');
+  if(!bicos().length){$('#aBody').innerHTML=`<div class="card"><h2 class="x">Comece pelo <em>cadastro de bicos</em></h2><p class="small">Cadastre uma vez cada bico do posto (número, bomba, produto, lacre). Depois, toda semana é só digitar as leituras.</p><div class="row"><button class="btn ac x" onclick="aView='bicos';renderAfer()"><span>Cadastrar bicos</span></button></div></div>`;return}
+  const lista=bicos().filter(b=>!posto||b.posto===posto);
+  $('#aBody').innerHTML=`<div class="card"><h2 class="x">1 · Dados da <em>aferição</em></h2><div class="grid">
+    <div><label>Posto / unidade</label><select id="aPosto">${ps.map(p=>`<option ${p===posto?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+    <div><label>Data e hora</label><input id="aData" type="datetime-local" value="${agora()}"></div>
+    <div><label>Responsável</label><input id="aResp" value="${esc(store.get('booker_ident',{}).resp||'')}" placeholder="Nome"></div>
+    <div><label>Tolerância</label><select id="aTol"><option value="sim" ${c.tol!=='assim'?'selected':''}>±100 mL (Inmetro 227/2022)</option><option value="assim" ${c.tol==='assim'?'selected':''}>−60 / +100 mL (rígida)</option></select></div></div></div>
+   <div class="card"><h2 class="x">2 · Leituras da <em>medida de 20 L</em></h2>
+    <p class="small" style="margin:-4px 0 6px">Digite o que marcou no visor do gargalo, em mL: <b>negativo</b> = faltou (ex: −40), <b>positivo</b> = sobrou (ex: +20), <b>0</b> = exato. A 2ª leitura (vazão lenta) é opcional.</p>
+    <div id="aLista">${lista.map(b=>`<div class="bico" data-id="${b.id}"><div class="nm"><b class="x">Bico ${esc(b.bico)}</b><small>Bomba ${esc(b.bomba)||'—'} · ${esc(b.prod)}${b.lacre?' · lacre '+esc(b.lacre):''}</small></div>
+      <div><label>Leitura (mL)</label><input class="l1" inputmode="text" placeholder="Ex: -20"></div>
+      <div><label>2ª leitura</label><input class="l2" inputmode="text" placeholder="opcional"></div>
+      <span class="st na x">Não aferido</span></div>`).join('')}</div>
+    <div style="margin-top:10px"><label>Observações</label><input id="aObs" placeholder="Ex: bico 03 com gotejamento, técnico chamado"></div>
+    <div class="row"><button class="btn ac lg x" id="aSalvar"><span>Salvar aferição e gerar laudo</span></button></div></div>`;
+  $('#aPosto').onchange=e=>{store.set('booker_afer_posto',e.target.value);viewNova()};
+  const atual=()=>{const tol=$('#aTol').value;document.querySelectorAll('#aLista .bico').forEach(r=>{const it={l1:num(r.querySelector('.l1').value),l2:num(r.querySelector('.l2').value)};const st=statusBico(it,tol);const el=r.querySelector('.st');el.className='st x '+st;el.textContent=ST_TXT[st]})};
+  $('#aLista').oninput=atual;$('#aTol').onchange=()=>{const c=cfgA();c.tol=$('#aTol').value;store.set('booker_afer_cfg',c);atual()};
+  $('#aSalvar').onclick=salvarAfer;
+}
+function salvarAfer(){
+  const tol=$('#aTol').value,c=cfgA(),B=bicos();
+  const itens=[...document.querySelectorAll('#aLista .bico')].map(r=>{const b=B.find(x=>x.id==r.dataset.id);const it={bico:b.bico,bomba:b.bomba,prod:b.prod,lacre:b.lacre,serie:b.serie,l1:num(r.querySelector('.l1').value),l2:num(r.querySelector('.l2').value)};it.st=statusBico(it,tol);return it});
+  if(!itens.some(i=>i.st!=='na')){toast('Digite pelo menos uma leitura');return}
+  const faltam=itens.filter(i=>i.st==='na').length;
+  if(faltam&&!confirm(faltam+' bico(s) sem leitura. Salvar mesmo assim?'))return;
+  const reg={id:Date.now(),data:$('#aData').value||agora(),posto:$('#aPosto').value,resp:$('#aResp').value.trim(),tol,obs:$('#aObs').value.trim(),medida:{id:c.medida,selo:c.selo,verif:c.verif,valid:c.valid},itens};
+  reg.conf=!itens.some(i=>i.st==='rep');
+  reg.cod=codigo({id:reg.id,data:reg.data,posto:reg.posto,nf:'',placa:'',prod:'afer',conf:reg.conf,checks:itens.map(i=>({valor:i.bico+i.l1+'/'+i.l2,ok:i.st}))});
+  const h=afers();h.unshift(reg);store.set('booker_afer',h.slice(0,300));
+  toast('Aferição salva');aView='salvas';renderAfer();abrirLaudoAfer(reg.id);
+}
+function viewBicos(){
+  const B=bicos(),e=editBico?B.find(b=>b.id===editBico):{};
+  $('#aBody').innerHTML=`<div class="card"><h2 class="x">${editBico?'Editar':'Cadastrar'} <em>bico</em></h2><div class="grid">
+    <div><label>Posto / unidade</label><input id="bPosto" list="lPostos" value="${esc(e.posto||store.get('booker_afer_posto','')||store.get('booker_ident',{}).posto||'')}" placeholder="Ex: Ponteio Centro"><datalist id="lPostos">${postos().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div><label>Nº do bico</label><input id="bBico" value="${esc(e.bico||'')}" placeholder="Ex: 01"></div>
+    <div><label>Bomba / ilha</label><input id="bBomba" value="${esc(e.bomba||'')}" placeholder="Ex: 1"></div>
+    <div><label>Produto</label><select id="bProd">${PRODS_BICO.map(p=>`<option ${p===e.prod?'selected':''}>${p}</option>`).join('')}</select></div>
+    <div><label>Marca / modelo</label><input id="bFab" value="${esc(e.fab||'')}" placeholder="Ex: Gilbarco, Wayne"></div>
+    <div><label>Nº de série</label><input id="bSerie" value="${esc(e.serie||'')}"></div>
+    <div><label>Nº do lacre Inmetro</label><input id="bLacre" value="${esc(e.lacre||'')}"></div>
+    <div><label>Ano próxima verif. Inmetro</label><input id="bInm" inputmode="numeric" value="${esc(e.inm||'')}" placeholder="Ex: 2027"></div></div>
+    <div class="row"><button class="btn ac x" id="bSalvar"><span>${editBico?'Salvar alterações':'Adicionar bico'}</span></button>${editBico?'<button class="btn ghost x" id="bCanc"><span>Cancelar</span></button>':''}</div></div>
+   <div class="card"><h2 class="x">Bicos <em>cadastrados</em></h2>${B.length?B.map(b=>`<div class="hi"><span class="badge ok x">${esc(b.bico)}</span><div class="info"><b>${esc(b.prod)} · Bomba ${esc(b.bomba)||'—'}</b><div>${esc(b.posto)}${b.fab?' · '+esc(b.fab):''}${b.lacre?' · lacre '+esc(b.lacre):''}${b.inm?' · Inmetro '+esc(b.inm):''}</div></div><button class="mini x" onclick="editBico=${b.id};viewBicos()">Editar</button><button class="mini x" onclick="delBico(${b.id})">Excluir</button></div>`).join(''):'<p class="small">Nenhum bico ainda.</p>'}</div>`;
+  $('#bSalvar').onclick=()=>{const v={posto:$('#bPosto').value.trim(),bico:$('#bBico').value.trim(),bomba:$('#bBomba').value.trim(),prod:$('#bProd').value,fab:$('#bFab').value.trim(),serie:$('#bSerie').value.trim(),lacre:$('#bLacre').value.trim(),inm:$('#bInm').value.trim()};
+    if(!v.posto||!v.bico){toast('Preencha posto e nº do bico');return}
+    let L=bicos();if(editBico)L=L.map(b=>b.id===editBico?{...b,...v}:b);else L.push({id:Date.now(),...v});
+    L.sort((a,b)=>(a.posto+a.bico.padStart(4,'0')).localeCompare(b.posto+b.bico.padStart(4,'0')));
+    store.set('booker_bicos',L);store.set('booker_afer_posto',v.posto);editBico=null;toast('Bico salvo');renderAfer()};
+  if(editBico)$('#bCanc').onclick=()=>{editBico=null;viewBicos()};
+}
+function delBico(id){if(confirm('Excluir este bico?')){store.set('booker_bicos',bicos().filter(b=>b.id!==id));renderAfer()}}
+function viewMedida(){const c=cfgA();
+  $('#aBody').innerHTML=`<div class="card"><h2 class="x">Medida-padrão <em>de 20 litros</em></h2>
+   <p class="small" style="margin:-4px 0 10px">A medida precisa estar verificada e lacrada pelo IPEM/Inmetro. Esses dados saem no laudo.</p><div class="grid">
+   <div><label>Identificação / nº de série</label><input id="mId" value="${esc(c.medida)}"></div>
+   <div><label>Nº do selo IPEM</label><input id="mSelo" value="${esc(c.selo)}"></div>
+   <div><label>Data da verificação</label><input id="mVer" type="date" value="${esc(c.verif)}"></div>
+   <div><label>Válida até</label><input id="mVal" type="date" value="${esc(c.valid)}"></div></div>
+   <div class="row"><button class="btn ac x" id="mSalvar"><span>Salvar</span></button></div></div>`;
+  $('#mSalvar').onclick=()=>{const c=cfgA();Object.assign(c,{medida:$('#mId').value.trim(),selo:$('#mSelo').value.trim(),verif:$('#mVer').value,valid:$('#mVal').value});store.set('booker_afer_cfg',c);toast('Medida salva');renderAfer()};
+}
+function viewSalvas(){const A=afers();
+  $('#aBody').innerHTML=`<div class="card"><h2 class="x">Aferições <em>salvas</em></h2>${A.length?A.map(a=>{const rep=a.itens.filter(i=>i.st==='rep').length;return `<div class="hi"><span class="badge x ${a.conf?'ok':'bad'}">${a.conf?'OK':'REP'}</span><div class="info"><b>${esc(a.posto)} · ${a.itens.filter(i=>i.st!=='na').length} bicos</b><div>${dataBR(a.data)}${rep?' · '+rep+' reprovado(s)':''}${a.resp?' · '+esc(a.resp):''}</div></div><button class="mini x" style="background:var(--dark);color:#fff" onclick="abrirLaudoAfer(${a.id})">Laudo</button><button class="mini x" onclick="enviarAfer(${a.id})">Enviar</button></div>`}).join(''):'<p class="small">Nenhuma aferição salva.</p>'}</div>`}
+function textoAfer(a){return `*AFERIÇÃO SEMANAL · BOOKER*\n${a.conf?'✅ TODOS APROVADOS':'❌ COM REPROVAÇÃO'}\nPosto: ${a.posto}\nData: ${dataBR(a.data)}\nTolerância: ${limites(a.tol).txt}\n\n`+a.itens.map(i=>`${i.st==='ok'?'✅':i.st==='att'?'⚠️':i.st==='rep'?'❌':'➖'} Bico ${i.bico} (${i.prod}): ${fmtMl(i.l1)}${isNaN(nv(i.l2))?'':' / '+fmtMl(i.l2)}`).join('\n')}
+function enviarAfer(id){const a=afers().find(x=>x.id===id);if(!a)return;const t=textoAfer(a);if(navigator.share)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function abrirLaudoAfer(id){const a=afers().find(x=>x.id===id);if(!a)return;const L=limites(a.tol),m=a.medida||{};
+  const kv=(x,y,z,w)=>`<tr><td>${x}</td><td>${esc(y)||'—'}</td><td>${z}</td><td>${esc(w)||'—'}</td></tr>`;
+  const cnt=k=>a.itens.filter(i=>i.st===k).length;
+  const pct=e=>isNaN(nv(e))?'—':((e/20000)*100).toFixed(2).replace('.',',')+' %';
+  $('#laudo').innerHTML=`
+  <div class="lh"><div class="lg"><svg viewBox="0 0 46 56" width="30" height="37"><path d="M2.2 .8H40.8V6.7L28.3 24.5 .8 6.3V2.2Q.8 .8 2.2 .8Z" fill="#E59330"/><path d="M0 8.2 30 27.4 45.6 38.6V55.4H3.2Q0 55.4 0 52.2Z" fill="#FED500"/></svg>
+    <div><b>BOOKER<sup style="font-size:9px">®</sup></b><small>inteligência de negócios</small></div></div>
+    <div class="num">Laudo nº<b>AF-${(a.data||'').slice(0,10).replace(/-/g,'')}-${String(a.id).slice(-5)}</b>Emitido em ${new Date().toLocaleString('pt-BR')}</div></div>
+  <h1>LAUDO TÉCNICO DE AFERIÇÃO VOLUMÉTRICA DAS BOMBAS</h1>
+  <div class="sub">Controle interno semanal com medida-padrão de 20 litros</div>
+  <h4>1. Identificação</h4>
+  <table class="kv">
+   ${kv('Posto / unidade',a.posto,'CNPJ',store.get('booker_ident',{}).cnpj)}
+   ${kv('Data e hora',dataBR(a.data),'Responsável',a.resp)}
+   ${kv('Medida-padrão',m.id,'Selo IPEM',m.selo)}
+   ${kv('Verificação da medida',dBR(m.verif),'Válida até',dBR(m.valid))}
+   ${kv('Volume de ensaio','20,000 L','Tolerância aplicada',L.txt+' ('+(a.tol==='assim'?'−0,30 % / +0,50 %':'±0,50 %')+')')}
+  </table>
+  <h4>2. Resultados por bico</h4>
+  <table><tr><th>Bico</th><th>Bomba</th><th>Produto</th><th>Lacre Inmetro</th><th>Leitura 1</th><th>Leitura 2</th><th>Erro</th><th>Situação</th></tr>
+   ${a.itens.map(i=>`<tr><td><b>${esc(i.bico)}</b></td><td>${esc(i.bomba)||'—'}</td><td>${esc(i.prod)}</td><td>${esc(i.lacre)||'—'}</td><td>${fmtMl(i.l1)}</td><td>${fmtMl(i.l2)}</td><td>${pct(i.l1)}</td><td class="${i.st==='rep'?'no':i.st==='ok'?'ok':''}" style="${i.st==='att'?'color:#b45309;font-weight:700':''}">${ST_TXT[i.st]}</td></tr>`).join('')}
+  </table>
+  <p style="font-size:11px;margin:6px 0 0">Leitura no visor do gargalo da medida-padrão: valor negativo = volume entregue menor que o indicado; positivo = maior. Resumo: ${cnt('ok')} aprovado(s), ${cnt('att')} em atenção, ${cnt('rep')} reprovado(s), ${cnt('na')} não aferido(s).</p>
+  <div class="concl ${a.conf?'ok':'no'}"><b>CONCLUSÃO: ${a.conf?'TODOS OS BICOS AFERIDOS ESTÃO DENTRO DA TOLERÂNCIA':'HÁ BICO(S) FORA DA TOLERÂNCIA'}</b><br>
+   ${a.conf?(cnt('att')?'Bicos em atenção estão dentro da tolerância, mas próximos do limite: acompanhar na próxima aferição e avaliar manutenção preventiva.':'Bombas em condição de uso.'):'Bico(s) reprovado(s) bloqueado(s) para venda até reparo por empresa credenciada e nova verificação pelo IPEM/Inmetro.'}</div>
+  ${a.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(a.obs)}</p>`:''}
+  <div class="ass"><div>Responsável pela aferição<br>${esc(a.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div><div>Visto / supervisão<br>&nbsp;</div></div>
+  <div class="rod">Referências: Portaria Inmetro nº 227/2022 (RTM de bombas medidoras de combustíveis líquidos) e orientações ANP/IPEM sobre o teste de 20 litros. Combustível do ensaio devolvido ao tanque de origem. Este laudo é registro de controle interno do posto e não substitui a verificação oficial do IPEM/Inmetro.
+   Código de controle: <b>${a.cod}</b> · Gerado pelo Verificador de Combustível Booker®.</div>`;
+  $('#lWhats').onclick=()=>enviarAfer(a.id);
+  $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
+
 /* ===================== TABELAS ===================== */
 function calcTab(){let d=num($('#tDens').value),t=num($('#tTemp').value);const tp=$('#tProd').value;
   if(isNaN(d)||isNaN(t)){$('#tRes').innerHTML='';return}if(d<2)d*=1000;
@@ -687,6 +845,20 @@ const MANUAL=[
     s:svg(proveta(30,30,34,100,[{h:52,c:G.agua},{h:48,c:G.gas}])+ok_(47,20).replace('r="24"','r="14"')+proveta(103,30,34,100,[{h:64,c:G.agua},{h:36,c:G.gas}])+x_(120,20).replace('r="24"','r="14"')+proveta(176,30,34,100,[{h:44,c:G.agua},{h:56,c:G.gas}])+x_(193,20).replace('r="24"','r="14"')+
       ['30%','MUITO','POUCO'].map((n,i)=>`<text x="${47+i*73}" y="160" text-anchor="middle" font-size="12" font-weight="900" font-style="italic" fill="${K}">${n}</text>`).join(''))}
  ]},
+ {id:'afer',nome:'6. Aferição de 20 litros',passos:[
+   {t:'Confira a medida-padrão',p:'Use só a medida de 20 L com selo do IPEM/Inmetro dentro da validade. Coloque no chão plano e nivelado.',
+    s:svg(medida20(80,20,0)+`<rect x="150" y="40" width="70" height="44" rx="8" fill="#fff" ${ST}/><text x="185" y="60" text-anchor="middle" font-size="11" font-weight="900" fill="${K}">SELO</text><text x="185" y="76" text-anchor="middle" font-size="11" font-weight="900" fill="#16a34a">IPEM ✓</text>`)},
+   {t:'Molhe a medida antes',p:'Encha uma vez e devolva ao tanque. Assim as paredes ficam molhadas e a leitura da aferição fica correta.',
+    s:svg(medida20(40,20,-80)+seta('M120 70 q30 -30 60 0')+`<path d="M172 60 l10 10 l-13 3" fill="none" stroke="var(--accent2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`+balao(140,110,90,'1ª VEZ',12))},
+   {t:'Zere e encha 20,00 L',p:'Zere a bomba e encha a medida até a bomba marcar exatamente 20,00 litros, com o bico em vazão normal.',
+    s:svg(bomba(20,20).replace('E30','20,00')+medida20(150,22,0))},
+   {t:'Leia no visor do gargalo',p:'Espere a espuma baixar e leia com o olho na altura do visor. Abaixo do zero = faltou (ex: −20). Acima = sobrou (ex: +20).',
+    s:svg(medida20(40,20,-20)+olho(190,46)+`<line x1="110" y1="46" x2="165" y2="46" stroke="var(--accent2)" stroke-width="3" stroke-dasharray="6 5"/>`+balao(130,100,100,'−20 mL',13))},
+   {t:'Anote no app e devolva',p:'Digite a leitura do bico na aba Aferição. Devolva o combustível ao tanque do mesmo produto pelo bocal de descarga.',
+    s:svg(celular(30,20,'APROVADO','#16a34a')+`<rect x="130" y="100" width="90" height="30" rx="6" fill="#5b6470" ${ST}/><circle cx="175" cy="98" r="12" fill="var(--accent)" ${ST}/>`+seta('M170 40 q10 25 5 45'))},
+   {t:'Fora da tolerância?',p:'Bloqueie o bico, chame empresa credenciada pelo Inmetro e registre no laudo. Não ajuste a bomba por conta própria.',
+    s:svg(bomba(30,20)+x_(170,70))}
+ ]},
  {id:'nc',nome:'5. Deu não conforme?',passos:[
    {t:'Não descarregue',p:'Não abra para o tanque e não misture com o produto que já está no posto.',
     s:svg(caminhao(10,40)+x_(205,60))},
@@ -698,7 +870,7 @@ const MANUAL=[
     s:svg(frasco(80,30,G.gas,{etq:1,tampa:'#E2231A'})+gota(180,95,.9,'pisca'))}
  ]}
 ];
-const DICAS={coleta:'Teste SEMPRE antes de descarregar. Depois que entra no tanque, o problema é do posto.',aspecto:'Se tiver dúvida no aspecto, não arrisque: chame o gerente antes de liberar.',
+const DICAS={afer:'Afira todos os bicos toda semana, sempre no mesmo dia. O histórico de laudos mostra ao fiscal que o posto se controla.',coleta:'Teste SEMPRE antes de descarregar. Depois que entra no tanque, o problema é do posto.',aspecto:'Se tiver dúvida no aspecto, não arrisque: chame o gerente antes de liberar.',
   dens:'Densímetro e termômetro limpos e secos. Equipamento sujo dá leitura errada.',prov:'Use sempre a mesma solução de água e sal a 10%, bem misturada.',nc:'Nunca jogue a amostra fora antes de resolver com a distribuidora.'};
 let mAtual='coleta';
 function renderManual(){

@@ -132,6 +132,17 @@ tr:nth-child(even) td{background:#f8f9fb}
 .badge.ok{background:var(--ok)}.badge.bad{background:var(--bad)}
 .hi .info{flex:1;min-width:0}.hi .info b{display:block}.hi .info div{font-size:12px;color:var(--muted)}
 .mini{border:0;background:var(--field);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:12px}
+/* FOTO DO ASPECTO */
+.fbox{margin-top:12px;background:var(--field);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fbox .fprev{width:96px;height:96px;border-radius:12px;background:#fff;border:2px dashed #cfd5dc;display:grid;place-items:center;overflow:hidden;flex:none}
+.fbox .fprev img{width:100%;height:100%;object-fit:cover}
+.fbox .ftx{flex:1;min-width:170px}
+.fbox .ftx b{display:block;font-size:13px}
+.fbox .ftx>div{font-size:12px;color:var(--muted);margin-top:2px}
+.rfoto{padding:12px 16px;border-top:1px solid #eee}
+.rfoto img{max-width:100%;max-height:340px;border-radius:12px;display:block}
+.laudo .lfoto img{max-width:100%;max-height:300px;border:1px solid #bbb;display:block;margin:4px 0}
+.laudo .lfoto small{display:block;font-size:10.5px;color:#555}
 /* MODAL */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .modal.on{display:flex}
@@ -258,6 +269,15 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
       <div class="card">
         <h2 class="x">3 · Leituras do <em>teste</em></h2>
         <div class="grid" id="campos"></div>
+        <div class="fbox">
+          <div class="fprev" id="fPrev"></div>
+          <div class="ftx"><b class="x">Foto do aspecto do produto</b><div>Fotografe a amostra contra a luz. A foto sai com data e hora, fica no histórico e vai no laudo.</div>
+            <div class="row" style="margin-top:8px;gap:8px">
+              <label class="btn ac x" style="margin:0"><span>Tirar foto</span><input type="file" id="fCam" accept="image/*" capture="environment" hidden></label>
+              <label class="btn ghost x" style="margin:0"><span>Galeria</span><input type="file" id="fGal" accept="image/*" hidden></label>
+              <button class="btn ghost x" id="fRem" style="display:none"><span>Remover</span></button>
+            </div></div>
+        </div>
         <div class="row"><button class="btn ac lg x" id="btnVerif"><span>Verificar agora</span></button></div>
       </div>
     </div>
@@ -554,12 +574,13 @@ function verificar(){
   const conf=checks.every(c=>c.ok);
   const reg={id:Date.now(),data:$('#fData').value||new Date().toISOString().slice(0,16),posto:$('#fPosto').value.trim(),nf:$('#fNf').value.trim(),
     placa:$('#fPlaca').value.trim().toUpperCase(),resp:$('#fResp').value.trim(),dist:$('#fDist').value.trim(),prod:p.nome,tipo:p.tipo,pid:prodAtual,cnpj:$('#fCnpj').value.trim(),mot:$('#fMot').value.trim(),lacre:$('#fLacre').value.trim(),amostra:$('#fAmostra').value.trim(),obs:$('#fObs').value.trim(),checks,conf};
-  reg.cod=codigo(reg);
+  reg.foto=!!fotoAtual;reg.cod=codigo(reg);
   store.set('booker_ident',{posto:reg.posto,resp:reg.resp,cnpj:reg.cnpj});
-  const h=store.get('booker_hist',[]);h.unshift(reg);store.set('booker_hist',h.slice(0,500));
-  mostraResultado(reg);
+  const h=store.get('booker_hist',[]);h.unshift(reg);h.slice(500).forEach(x=>{if(x.foto)fotoDB.del(x.id).catch(()=>{})});store.set('booker_hist',h.slice(0,500));
+  if(fotoAtual)fotoDB.put(reg.id,fotoAtual).catch(()=>toast('Não deu para salvar a foto neste aparelho'));
+  mostraResultado(reg,fotoAtual);
 }
-function mostraResultado(r){
+function mostraResultado(r,src){
   const near=r.checks.some(c=>/Massa/.test(c.item)&&c.ok);
   $('#resultado').innerHTML=`<div class="res">
    <div class="hd ${r.conf?'ok':'bad'}">${svg(r.conf?gota(40,46,1,'feliz','#fff'):gota(40,46,1,'triste','#fff'),'0 0 80 80').replace('<svg','<svg width="64" height="64"')}
@@ -570,17 +591,19 @@ function mostraResultado(r){
      <li>Repita o teste com uma nova amostra para confirmar.</li>
      <li>Confirmado: recuse o recebimento, anote o motivo na nota fiscal/canhoto e avise o gerente e a distribuidora.</li>
      <li>Guarde a amostra lacrada e etiquetada (produto, NF, placa, data).</li></ol></div>`}
-   <div style="padding:14px 16px" class="row">
+   <div id="resFoto"></div><div style="padding:14px 16px" class="row">
      <button class="btn ac x" onclick="compartilhar(${r.id})"><span>Enviar no WhatsApp</span></button>
      <button class="btn x" onclick="abrirLaudo(${r.id})"><span>Laudo</span></button>
      <button class="btn ghost x" onclick="novoTeste()"><span>Novo teste</span></button>
    </div>
    <div class="small" style="padding:0 16px 14px">Conversão para 20 °C: gasolina e diesel pela Tabela I da Resolução ANP 894/2022; etanol pela NBR 5992. Leia a densidade com 0,0005 g/mL e a temperatura com 0,5 °C.</div></div>`;
-  $('#resultado').scrollIntoView({behavior:'smooth',block:'start'})}
+  $('#resultado').scrollIntoView({behavior:'smooth',block:'start'});mostraFoto(r,src)}
 function texto(r){return `*VERIFICADOR DE COMBUSTÍVEL · BOOKER*\n${r.conf?'✅ CONFORME':'❌ NÃO CONFORME'}\nProduto: ${r.prod}\n${r.posto?'Posto: '+r.posto+'\n':''}Data: ${r.data.replace('T',' ')}\n${r.nf?'NF: '+r.nf+'\n':''}${r.placa?'Placa: '+r.placa+'\n':''}${r.dist?'Distribuidora: '+r.dist+'\n':''}${r.resp?'Responsável: '+r.resp+'\n':''}\n`+r.checks.map(c=>`${c.ok?'✅':'❌'} ${c.item}: ${c.valor} (limite ${c.limite})`).join('\n')}
-function compartilhar(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;const t=texto(r);
+async function compartilhar(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;const t=texto(r);
+  if(r.foto&&navigator.canShare){try{const src=await fotoDB.get(r.id);if(src){const bin=atob(src.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    const f=new File([a],'aspecto-'+numLaudo(r)+'.jpg',{type:'image/jpeg'});if(navigator.canShare({files:[f]})){navigator.share({files:[f],text:t+'\n📷 Foto do aspecto em anexo'}).catch(()=>{});return}}}catch(e){}}
   if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
-function novoTeste(){$('#resultado').innerHTML='';renderCampos();['#fNf','#fPlaca','#fMot','#fLacre','#fAmostra','#fObs'].forEach(i=>$(i).value='');$('#fData').value=agora();window.scrollTo({top:0,behavior:'smooth'})}
+function novoTeste(){$('#resultado').innerHTML='';limpaFoto();renderCampos();['#fNf','#fPlaca','#fMot','#fLacre','#fAmostra','#fObs'].forEach(i=>$(i).value='');$('#fData').value=agora();window.scrollTo({top:0,behavior:'smooth'})}
 function agora(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 $('#btnVerif').onclick=verificar;
 
@@ -717,6 +740,25 @@ function abrirLaudoAfer(id){const a=afers().find(x=>x.id===id);if(!a)return;cons
   $('#lWhats').onclick=()=>enviarAfer(a.id);
   $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
 
+/* ===================== FOTO DO ASPECTO ===================== */
+const fotoDB=(()=>{let p;const db=()=>p||(p=new Promise((ok,er)=>{const q=indexedDB.open('booker_fotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)}));
+  const tx=(m,fn)=>db().then(d=>new Promise((ok,er)=>{const t=d.transaction('f',m);const r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>er(t.error)}));
+  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),clear:()=>tx('readwrite',s=>s.clear())}})();
+let fotoAtual=null;
+const CAM=`<svg width="42" height="42" viewBox="0 0 40 40"><rect x="4" y="11" width="32" height="22" rx="5" fill="none" stroke="#9ca3af" stroke-width="3"/><path d="M14 11 l3 -5 h6 l3 5" fill="none" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="22" r="6" fill="none" stroke="#9ca3af" stroke-width="3"/></svg>`;
+function limpaFoto(){fotoAtual=null;$('#fPrev').innerHTML=CAM;$('#fRem').style.display='none';$('#fCam').value='';$('#fGal').value=''}
+function lerFoto(file){if(!file)return;const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const M=1280,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);
+    const posto=($('#fPosto').value||'').trim(),txt=new Date().toLocaleString('pt-BR')+(posto?' · '+posto:'')+' · '+PROD[prodAtual].nome;
+    const fs=Math.max(14,Math.round(c.width/42));g.font=`bold ${fs}px Arial`;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,c.height-fs*1.8,c.width,fs*1.8);g.fillStyle='#FED500';g.fillText(txt,fs*.6,c.height-fs*.6);
+    fotoAtual=c.toDataURL('image/jpeg',.72);URL.revokeObjectURL(u);$('#fPrev').innerHTML=`<img src="${fotoAtual}" alt="Foto do aspecto">`;$('#fRem').style.display='';toast('Foto registrada')};
+  img.onerror=()=>{URL.revokeObjectURL(u);toast('Não consegui abrir a foto')};img.src=u}
+['#fCam','#fGal'].forEach(i=>$(i).onchange=e=>lerFoto(e.target.files[0]));
+$('#fRem').onclick=limpaFoto;
+async function mostraFoto(r,src){try{if(!src&&r.foto)src=await fotoDB.get(r.id)}catch(e){}
+  if(src&&$('#resFoto'))$('#resFoto').innerHTML=`<div class="rfoto"><div style="font-weight:700;margin-bottom:6px">📷 Foto do aspecto do produto</div><img src="${src}" alt="Foto do aspecto"></div>`}
+
 /* ===================== TABELAS ===================== */
 function calcTab(){let d=num($('#tDens').value),t=num($('#tTemp').value);const tp=$('#tProd').value;
   if(isNaN(d)||isNaN(t)){$('#tRes').innerHTML='';return}if(d<2)d*=1000;
@@ -766,21 +808,22 @@ function abrirLaudo(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);i
   </table>
   <div class="concl ${r.conf?'ok':'no'}"><b>CONCLUSÃO: ${r.conf?'PRODUTO CONFORME — RECEBIMENTO LIBERADO':'PRODUTO NÃO CONFORME — RECEBIMENTO RECUSADO'}</b><br>
    ${r.conf?'Todos os ensaios de campo atenderam aos limites da especificação vigente.':'Um ou mais ensaios ficaram fora da especificação. Produto não descarregado; amostra-testemunha retida e distribuidora comunicada.'}</div>
-  ${r.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(r.obs)}</p>`:''}
+  ${r.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(r.obs)}</p>`:''}<div id="laudoFoto"></div>
   <div class="ass"><div>Responsável pela análise<br>${esc(r.resp)||'&nbsp;'}</div><div>Motorista<br>${esc(r.mot)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div></div>
   <div class="rod">Densidade convertida para 20 °C pela Tabela I da Resolução ANP nº 894/2022 (gasolina e diesel) e pela ABNT NBR 5992 (etanol). Análises de campo com caráter de controle de recebimento; não substituem ensaio em laboratório.
    Guardar este laudo junto com a nota fiscal e a amostra-testemunha. Código de controle: <b>${cod}</b> · Gerado pelo Verificador de Combustível Booker®.</div>`;
   $('#lWhats').onclick=()=>compartilhar(r.id);
-  $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
+  $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0;
+  if(r.foto)fotoDB.get(r.id).then(src=>{if(src)$('#laudoFoto').innerHTML=`<h4>${r.obs?4:3}. Registro fotográfico do aspecto</h4><div class="lfoto"><img src="${src}" alt="Foto do aspecto"><small>Foto da amostra registrada no momento da análise (${dataBR(r.data)}).</small></div>`}).catch(()=>{})}
 
 /* ===================== HISTÓRICO ===================== */
 function renderHist(){const h=store.get('booker_hist',[]);
   $('#hlist').innerHTML=h.length?h.map(r=>`<div class="hi"><span class="badge x ${r.conf?'ok':'bad'}">${r.conf?'OK':'NÃO'}</span>
-   <div class="info"><b>${esc(r.prod)}${r.posto?' · '+esc(r.posto):''}</b><div>${esc(r.data.replace('T',' '))}${r.nf?' · NF '+esc(r.nf):''}${r.placa?' · '+esc(r.placa):''}</div></div>
+   <div class="info"><b>${esc(r.prod)}${r.posto?' · '+esc(r.posto):''}</b><div>${esc(r.data.replace('T',' '))}${r.nf?' · NF '+esc(r.nf):''}${r.placa?' · '+esc(r.placa):''}${r.foto?' · 📷 foto':''}</div></div>
    <button class="mini x" onclick="verReg(${r.id})">Ver</button><button class="mini x" style="background:var(--dark);color:#fff" onclick="abrirLaudo(${r.id})">Laudo</button><button class="mini x" onclick="compartilhar(${r.id})">Enviar</button></div>`).join('')
    :`<div style="text-align:center;padding:20px">${svg(gota(60,60,1.1,'pisca'),'0 0 120 110').replace('<svg','<svg width="110"')}<p class="small">Nenhum teste salvo ainda.</p></div>`}
 function verReg(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;document.querySelector('.tab[data-p=p-verif]').click();mostraResultado(r)}
-$('#btnLimpar').onclick=()=>{if(confirm('Apagar todo o histórico deste aparelho?')){store.set('booker_hist',[]);renderHist()}};
+$('#btnLimpar').onclick=()=>{if(confirm('Apagar todo o histórico deste aparelho?')){store.set('booker_hist',[]);fotoDB.clear().catch(()=>{});renderHist()}};
 $('#btnCsv').onclick=()=>{const h=store.get('booker_hist',[]);if(!h.length){toast('Histórico vazio');return}
   const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
   const linhas=[['Data','Posto','Produto','NF','Placa','Distribuidora','Responsável','Resultado','Detalhes'].map(q).join(';')];
@@ -805,7 +848,7 @@ const MANUAL=[
     s:svg(frasco(60,30,G.gas,{etq:1})+frasco(140,30,G.gas,{etq:1,tampa:'#E2231A'})+gota(215,120,.6,'pisca'))}
  ]},
  {id:'aspecto',nome:'2. Aspecto e cor',passos:[
-   {t:'Olhe contra a luz',p:'Coloque a amostra num recipiente transparente e olhe contra a luz. Tem que estar límpida, sem partículas e sem nada no fundo.',
+   {t:'Olhe contra a luz',p:'Coloque a amostra num recipiente transparente e olhe contra a luz. Tem que estar límpida, sem partículas e sem nada no fundo. Tire a foto no app (botão Tirar foto) para deixar registrado.',
     s:svg(sol(40,40)+frasco(100,40,G.gas,{nivel:30})+olho(195,85))},
    {t:'Água no fundo = recusa',p:'Gotas, bolhas ou uma camada separada no fundo indicam água. Combustível turvo ou com sujeira também não pode ser descarregado.',
     s:svg(frasco(60,30,G.gas,{nivel:30})+`<ellipse cx="78" cy="112" rx="15" ry="5" fill="${G.agua}" ${ST}/><circle cx="72" cy="104" r="3" fill="${G.agua}" ${ST}/><circle cx="86" cy="100" r="2.5" fill="${G.agua}" ${ST}/>`+x_(170,80)+gota(215,135,.5,'oh'))},
@@ -885,7 +928,7 @@ function renderManual(){
 (function(){
   setTema(store.get('booker_tema','amarelo'));
   const id=store.get('booker_ident',{});$('#fPosto').value=id.posto||'';$('#fResp').value=id.resp||'';$('#fCnpj').value=id.cnpj||'';$('#fData').value=agora();
-  renderProds();renderCampos();renderManual();atualizaLimDiesel();gerarTab();
+  limpaFoto();renderProds();renderCampos();renderManual();atualizaLimDiesel();gerarTab();
 })();
 </script>
 <script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>

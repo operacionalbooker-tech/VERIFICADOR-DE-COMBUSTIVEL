@@ -256,6 +256,11 @@ textarea:focus{box-shadow:0 0 0 2px var(--accent)}
 .mit b{flex:1;font-size:14px}.mit small{display:block;font-weight:500;font-style:normal;text-transform:none;opacity:.7;font-size:11.5px;margin-top:1px}
 
 .mit .mdot{position:static}
+.mit .seta{font-style:normal;font-size:16px;transition:transform .2s;opacity:.8}.mit .seta.ab{transform:rotate(180deg)}
+.msubs{margin:-2px 0 8px 18px;padding-left:12px;border-left:3px solid var(--accent)}
+.msub{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font-family:inherit;font-size:14px;padding:10px 10px;border-radius:10px;cursor:pointer;opacity:.85}
+.msub.on{background:rgba(255,255,255,.12);color:var(--accent);font-weight:800;opacity:1}
+.msub:hover{opacity:1}
 .mit.sub{padding:9px 12px 9px 22px;background:rgba(255,255,255,.03)}
 .mit.on,.mit.sub.on{background:var(--accent);color:var(--on-accent)}.mit.on svg{stroke:var(--on-accent)}
 /* LAUDO */
@@ -560,17 +565,33 @@ const ICO={
  chave:IC('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>'),
  caixa:IC('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>')};
 const MENU=[
- {g:'Descarga de combustível',it:[['desc','p-verif','Análise do combustível','Testes antes da descarga','gota'],['desc','p-manual','Manual de descarga','Passo a passo ilustrado','livro'],['desc','p-lim','Limites ANP','Especificações usadas','escudo'],['desc','p-tab','Tabelas de conversão','Densidade a 20 °C','tabela'],['desc','p-hist','Histórico de análises','Laudos das descargas','relogio']]},
- {g:'Gestão da pista',it:[['p-afer',null,'Aferição das bombas','Medida de 20 L, laudo e manual','bomba'],['p-lic',null,'Licenças','Documentos e vencimentos','doc','licDot'],['p-chk',null,'Checklist do posto','Pista, loja e instalações','check'],['p-cham',null,'Chamados','Manutenção e TI','chave','chDot']]},
- {g:'Estoque',it:[['p-ce',null,'Conta Estoque','Contagem, tanques, produtos','caixa']]}];
+ {k:'desc',n:'Descarga',ic:'gota',subs:[['p-verif','Análise do combustível'],['p-manual','Manual de descarga'],['p-lim','Limites ANP'],['p-tab','Tabelas de conversão'],['p-hist','Histórico de análises']]},
+ {k:'p-afer',n:'Aferição das bombas',ic:'bomba',subs:[['nova','Nova aferição'],['bicos','Cadastro de bicos'],['medida','Medida-padrão'],['salvas','Aferições salvas'],['manual','Manual de aferição']]},
+ {k:'p-lic',n:'Licenças',ic:'doc',dot:'licDot'},
+ {k:'p-chk',n:'Checklist do posto',ic:'check'},
+ {k:'p-cham',n:'Chamados',ic:'chave',dot:'chDot'},
+ {k:'p-ce',n:'Conta Estoque',ic:'caixa',subs:[['contagem','Contagem'],['tanques','Tanques'],['produtos','Produtos'],['relatorio','Relatório']]}];
+let menuAberto=null,ceSub='contagem';
 function dotN(id){const d=id&&document.getElementById(id);return d&&d.style.display!=='none'?(+d.textContent||0):0}
-function itemAtual(){const t=document.querySelector('.tab.on'),m=t?t.dataset.p:'desc';for(const g of MENU)for(const i of g.it)if(i[0]===m&&(m!=='desc'||i[1]===subAtual))return i;return MENU[0].it[0]}
-function renderMenu(){const at=itemAtual();
-  $('#mlist').innerHTML=MENU.map(g=>`<div class="mgr">${g.g}</div>`+g.it.map(i=>{const n=dotN(i[5]);return `<button class="mit x ${i===at?'on':''} ${i[0]==='desc'?'sub':''}" data-m="${i[0]}" data-s="${i[1]||''}">${ICO[i[4]]}<b>${i[2]}<small>${i[3]}</small></b>${n?`<i class="mdot">${n}</i>`:''}</button>`}).join('')).join('');
-  $('#mlist').querySelectorAll('.mit').forEach(b=>b.onclick=()=>{fecharMenu();irPara(b.dataset.m,b.dataset.s||null)})}
-function atualizaCrumb(){const i=itemAtual();$('#crumbTxt').textContent=(i[0]==='desc'?'Descarga › ':'')+i[2];$('#crumbIco').innerHTML=ICO[i[4]];
+function mainAtual(){const t=document.querySelector('.tab.on');return t?t.dataset.p:'desc'}
+function subDe(k){if(k==='desc')return subAtual;if(k==='p-afer')return aView;if(k==='p-ce'){try{const t=ceIf&&ceIf.contentWindow.document.querySelector('.tab.on');if(t)ceSub=t.dataset.p}catch(e){}return ceSub}return null}
+function navegar(k,sub){
+  if(k==='desc')return irPara('desc',sub||subAtual);
+  if(k==='p-afer'){if(sub)aView=sub;return irPara('p-afer')}
+  if(k==='p-ce'){if(sub)ceSub=sub;irPara('p-ce');const go=()=>{try{ceIf.contentWindow.abrePag(ceSub);atualizaCrumb()}catch(e){}};
+    if(ceIf&&ceIf.contentWindow&&ceIf.contentWindow.abrePag)go();else if(ceIf)ceIf.addEventListener('load',()=>setTimeout(go,50),{once:true});return}
+  irPara(k)}
+function renderMenu(){const m=mainAtual(),sa=subDe(m);if(menuAberto===null)menuAberto=m;
+  $('#mlist').innerHTML=MENU.map(g=>{const n=dotN(g.dot),ativo=g.k===m,aberto=g.subs&&menuAberto===g.k;
+    return `<button class="mit x ${ativo?'on':''}" data-k="${g.k}">${ICO[g.ic]}<b>${g.n}</b>${n?`<i class="mdot">${n}</i>`:''}${g.subs?`<span class="seta ${aberto?'ab':''}">▾</span>`:''}</button>`+
+     (aberto?`<div class="msubs">${g.subs.map(([sk,sn])=>`<button class="msub ${ativo&&sa===sk?'on':''}" data-k="${g.k}" data-s="${sk}">${sn}</button>`).join('')}</div>`:'')}).join('');
+  $('#mlist').querySelectorAll('.mit').forEach(b=>b.onclick=()=>{const g=MENU.find(x=>x.k===b.dataset.k);
+    if(g.subs){menuAberto=menuAberto===g.k?'':g.k;renderMenu()}else{fecharMenu();navegar(g.k)}});
+  $('#mlist').querySelectorAll('.msub').forEach(b=>b.onclick=()=>{fecharMenu();navegar(b.dataset.k,b.dataset.s)})}
+function atualizaCrumb(){const m=mainAtual(),g=MENU.find(x=>x.k===m)||MENU[0],sa=subDe(m),sb=g.subs&&g.subs.find(x=>x[0]===sa);
+  $('#crumbTxt').textContent=g.n+(sb?' › '+sb[1]:'');$('#crumbIco').innerHTML=ICO[g.ic];
   const tot=dotN('licDot')+dotN('chDot'),md=$('#menuDot');md.style.display=tot?'':'none';md.textContent=tot}
-function abrirMenu(){renderMenu();$('#menu').classList.add('on');$('#menu').setAttribute('aria-hidden','false')}
+function abrirMenu(){menuAberto=null;renderMenu();$('#menu').classList.add('on');$('#menu').setAttribute('aria-hidden','false')}
 function fecharMenu(){$('#menu').classList.remove('on');$('#menu').setAttribute('aria-hidden','true')}
 $('#btnMenu').onclick=abrirMenu;$('#crumb').onclick=abrirMenu;$('#menuFechar').onclick=fecharMenu;
 $('#menu').onclick=e=>{if(e.target.id==='menu')fecharMenu()};
@@ -813,7 +834,7 @@ function renderAfer(){
   $('#aStatus').innerHTML=html;
   const views=[['nova','Nova aferição'],['bicos','Cadastro de bicos'],['medida','Medida-padrão'],['salvas','Aferições salvas'],['manual','Manual de aferição']];
   $('#aNav').innerHTML=views.map(([k,n])=>`<button class="chip x ${k===aView?'on':''}" data-a="${k}">${n}</button>`).join('');
-  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aView=b.dataset.a;renderAfer()});
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aView=b.dataset.a;renderAfer();atualizaCrumb()});
   ({nova:viewNova,bicos:viewBicos,medida:viewMedida,salvas:viewSalvas,manual:viewManualAfer})[aView]();
 }
 function viewNova(){

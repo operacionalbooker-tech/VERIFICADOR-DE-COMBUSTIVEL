@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Verificador" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#121212</item>
+        <item name="colorPrimaryDark">#121212</item>
+        <item name="colorAccent">#FED500</item>
+        <item name="android:statusBarColor">#121212</item>
+        <item name="android:navigationBarColor">#121212</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

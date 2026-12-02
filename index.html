@@ -387,8 +387,7 @@ textarea:focus{box-shadow:0 0 0 2px var(--accent)}
   <!-- MANUAL -->
   <section class="pane" id="p-manual">
     <div class="card">
-      <h2 class="x">Manual <em>ilustrado</em></h2>
-      <div class="prods" id="mgrp" style="margin-bottom:12px"></div>
+      <h2 class="x">Manual de <em>descarga</em></h2>
       <p class="small" style="margin:-4px 0 12px">Siga os passos na ordem. Cada passo tem desenho e, quando existe, a foto oficial da ANP.</p>
       <div class="mnav" id="mnav"></div>
       <div id="mbody"></div>
@@ -561,8 +560,8 @@ const ICO={
  chave:IC('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>'),
  caixa:IC('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>')};
 const MENU=[
- {g:'Descarga de combustível',it:[['desc','p-verif','Análise do combustível','Testes antes da descarga','gota'],['desc','p-manual','Manuais','Descarga e aferição ilustrados','livro'],['desc','p-lim','Limites ANP','Especificações usadas','escudo'],['desc','p-tab','Tabelas de conversão','Densidade a 20 °C','tabela'],['desc','p-hist','Histórico de análises','Laudos das descargas','relogio']]},
- {g:'Gestão da pista',it:[['p-afer',null,'Aferição das bombas','Medida de 20 L e laudo','bomba'],['p-lic',null,'Licenças','Documentos e vencimentos','doc','licDot'],['p-chk',null,'Checklist do posto','Pista, loja e instalações','check'],['p-cham',null,'Chamados','Manutenção e TI','chave','chDot']]},
+ {g:'Descarga de combustível',it:[['desc','p-verif','Análise do combustível','Testes antes da descarga','gota'],['desc','p-manual','Manual de descarga','Passo a passo ilustrado','livro'],['desc','p-lim','Limites ANP','Especificações usadas','escudo'],['desc','p-tab','Tabelas de conversão','Densidade a 20 °C','tabela'],['desc','p-hist','Histórico de análises','Laudos das descargas','relogio']]},
+ {g:'Gestão da pista',it:[['p-afer',null,'Aferição das bombas','Medida de 20 L, laudo e manual','bomba'],['p-lic',null,'Licenças','Documentos e vencimentos','doc','licDot'],['p-chk',null,'Checklist do posto','Pista, loja e instalações','check'],['p-cham',null,'Chamados','Manutenção e TI','chave','chDot']]},
  {g:'Estoque',it:[['p-ce',null,'Conta Estoque','Contagem, tanques, produtos','caixa']]}];
 function dotN(id){const d=id&&document.getElementById(id);return d&&d.style.display!=='none'?(+d.textContent||0):0}
 function itemAtual(){const t=document.querySelector('.tab.on'),m=t?t.dataset.p:'desc';for(const g of MENU)for(const i of g.it)if(i[0]===m&&(m!=='desc'||i[1]===subAtual))return i;return MENU[0].it[0]}
@@ -810,12 +809,12 @@ function renderAfer(){
      <div class="kpi ${ult.conf?'good':'bad'}"><small>Resultado</small><b>${ult.conf?'Todos aprovados':'Com reprovação'}</b></div>`}
   else html+='<div class="kpi bad"><small>Última aferição</small><b>Nenhuma ainda</b></div>';
   const mv=c.valid&&new Date(c.valid)<hoje;
-  html+=`<div class="kpi ${!c.valid||mv?'bad':'good'}"><small>Medida-padrão 20 L</small><b>${c.valid?(mv?'VENCIDA ':'válida até ')+dBR(c.valid):'Cadastrar'}</b></div><div class="kpi"><small>Bicos cadastrados</small><b>${bicos().length}</b></div></div><div class="row"><button class="btn ghost x" onclick="abrirManual('afer')"><span>Ver manual de aferição</span></button></div>`;
+  html+=`<div class="kpi ${!c.valid||mv?'bad':'good'}"><small>Medida-padrão 20 L</small><b>${c.valid?(mv?'VENCIDA ':'válida até ')+dBR(c.valid):'Cadastrar'}</b></div><div class="kpi"><small>Bicos cadastrados</small><b>${bicos().length}</b></div></div><div class="row"><button class="btn ghost x" onclick="aView='manual';renderAfer()"><span>Ver manual de aferição</span></button></div>`;
   $('#aStatus').innerHTML=html;
-  const views=[['nova','Nova aferição'],['bicos','Cadastro de bicos'],['medida','Medida-padrão'],['salvas','Aferições salvas']];
+  const views=[['nova','Nova aferição'],['bicos','Cadastro de bicos'],['medida','Medida-padrão'],['salvas','Aferições salvas'],['manual','Manual de aferição']];
   $('#aNav').innerHTML=views.map(([k,n])=>`<button class="chip x ${k===aView?'on':''}" data-a="${k}">${n}</button>`).join('');
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aView=b.dataset.a;renderAfer()});
-  ({nova:viewNova,bicos:viewBicos,medida:viewMedida,salvas:viewSalvas})[aView]();
+  ({nova:viewNova,bicos:viewBicos,medida:viewMedida,salvas:viewSalvas,manual:viewManualAfer})[aView]();
 }
 function viewNova(){
   const ps=postos(),c=cfgA(),posto=store.get('booker_afer_posto',ps[0]||'');
@@ -872,6 +871,7 @@ function viewBicos(){
   if(editBico)$('#bCanc').onclick=()=>{editBico=null;viewBicos()};
 }
 function delBico(id){if(confirm('Excluir este bico?')){store.set('booker_bicos',bicos().filter(b=>b.id!==id));renderAfer()}}
+function viewManualAfer(){$('#aBody').innerHTML=`<div class="card"><h2 class="x">Manual de <em>aferição</em></h2><p class="small" style="margin:-4px 0 12px">Teste de 20 litros bico a bico. Siga os passos na ordem.</p>${passosHTML(MANUAL.find(x=>x.id==='afer'))}</div>`}
 function viewMedida(){const c=cfgA();
   $('#aBody').innerHTML=`<div class="card"><h2 class="x">Medida-padrão <em>de 20 litros</em></h2>
    <p class="small" style="margin:-4px 0 10px">A medida precisa estar verificada e lacrada pelo IPEM/Inmetro. Esses dados saem no laudo.</p><div class="grid">
@@ -1146,18 +1146,16 @@ const DICAS={descarga:'Descarga é a hora de maior risco do posto. Nunca deixe o
   dens:'Densímetro e termômetro limpos e secos. Equipamento sujo dá leitura errada.',prov:'Use sempre a mesma solução de água e sal a 10%, bem misturada.',nc:'Nunca jogue a amostra fora antes de resolver com a distribuidora.'};
 const GRUPOS={desc:{nome:'Manual de descarga',mods:['descarga','coleta','aspecto','dens','prov','nc']},afer:{nome:'Manual de aferição',mods:['afer']}};
 let mGrupo='desc',mAtual='descarga';
-function abrirManual(g){mGrupo=g;mAtual=GRUPOS[g].mods[0];irPara('desc','p-manual');renderManual()}
+function abrirManual(g){if(g==='afer'){aView='manual';irPara('p-afer');return}mGrupo='desc';mAtual='descarga';irPara('desc','p-manual');renderManual()}
+function passosHTML(m){return `<div class="steps">${m.passos.map((s,i)=>`<div class="step"><div class="pic">${s.s}</div><div class="n x"><span>Passo ${i+1}</span></div><h3 class="x">${s.t}</h3><p>${s.p}</p>${s.f?`<div class="fotos">${s.f.map(([k,l])=>`<figure class="foto"><span class="selo x">Foto ANP</span><img src="${FOTO[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>`:''}</div>`).join('')}</div>
+   <div class="dica">${svg(gota(40,48,.95,'pisca'),'0 0 80 80')}<p><b class="x">Dica do Booker:</b> ${DICAS[m.id]}</p></div>
+   ${m.passos.some(x=>x.f)?'<p class="small" style="margin-top:8px">Fotos: Cartilha do Posto Revendedor de Combustíveis, ANP, 7ª ed., 2026.</p>':''}`}
 function renderManual(){
-  const G=GRUPOS[mGrupo];if(!G.mods.includes(mAtual))mAtual=G.mods[0];
-  $('#mgrp').innerHTML=Object.entries(GRUPOS).map(([k,g])=>`<button class="prod x ${k===mGrupo?'on':''}" data-g="${k}"><span>${g.nome}</span></button>`).join('');
-  $('#mgrp').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{mGrupo=b.dataset.g;renderManual()});
+  mGrupo='desc';const G=GRUPOS.desc;if(!G.mods.includes(mAtual))mAtual=G.mods[0];
   const mods=G.mods.map(id=>MANUAL.find(x=>x.id===id));
   $('#mnav').innerHTML=mods.length>1?mods.map((m,i)=>`<button class="chip x ${m.id===mAtual?'on':''}" data-m="${m.id}">${i+1}. ${m.nome.replace(/^\d+\.\s*/,'')}</button>`).join(''):'';
   $('#mnav').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{mAtual=c.dataset.m;renderManual()});
-  const m=MANUAL.find(x=>x.id===mAtual);
-  $('#mbody').innerHTML=`<div class="steps">${m.passos.map((s,i)=>`<div class="step"><div class="pic">${s.s}</div><div class="n x"><span>Passo ${i+1}</span></div><h3 class="x">${s.t}</h3><p>${s.p}</p>${s.f?`<div class="fotos">${s.f.map(([k,l])=>`<figure class="foto"><span class="selo x">Foto ANP</span><img src="${FOTO[k]}" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>`:''}</div>`).join('')}</div>
-   <div class="dica">${svg(gota(40,48,.95,'pisca'),'0 0 80 80')}<p><b class="x">Dica do Booker:</b> ${DICAS[m.id]}</p></div>
-   ${m.passos.some(x=>x.f)?'<p class="small" style="margin-top:8px">Fotos: Cartilha do Posto Revendedor de Combustíveis, ANP, 7ª ed., 2026.</p>':''}`}
+  $('#mbody').innerHTML=passosHTML(MANUAL.find(x=>x.id===mAtual))}
 
 /* ===================== UTIL EXTRA ===================== */
 function fD(v){return v?String(v).slice(0,10).split('-').reverse().join('/'):'—'}

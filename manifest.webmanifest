@@ -1,7 +1,7 @@
 {
-  "name": "Verificador de Combustível · Booker",
-  "short_name": "Verificador",
-  "description": "Verifica se o combustível está dentro da especificação da ANP antes da descarga.",
+  "name": "Posto Pro · Booker",
+  "short_name": "Posto Pro",
+  "description": "Gestão de pista do posto: análise do combustível, aferição, licenças, checklist, chamados e estoque.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

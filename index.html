@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Verificador">
-<title>Verificador de Combustível · Booker</title>
+<meta name="apple-mobile-web-app-title" content="Posto Pro">
+<title>Posto Pro · Booker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -2 56 60'%3E%3Cpath d='M2.2 .8H40.8V6.7L28.3 24.5 .8 6.3V2.2Q.8.8 2.2.8Z' fill='%23E59330'/%3E%3Cpath d='M0 8.2 30 27.4 45.6 38.6V55.4H3.2Q0 55.4 0 52.2Z' fill='%23FED500'/%3E%3C/svg%3E">
@@ -282,7 +282,7 @@ textarea:focus{box-shadow:0 0 0 2px var(--accent)}
       <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="8" cy="8" r="6" fill="#FED500"/><circle cx="18" cy="8" r="6" fill="#16C2B0"/><circle cx="8" cy="18" r="6" fill="#E2231A"/><circle cx="18" cy="18" r="6" fill="#1E9E4A"/></svg>
     </button>
   </div>
-  <div style="text-align:center"><div class="tag x"><span>Verificador de combustível</span></div></div>
+  <div style="text-align:center"><div class="tag x"><span>Posto Pro</span></div></div>
 </header>
 
 <div class="wrap">
@@ -446,7 +446,7 @@ textarea:focus{box-shadow:0 0 0 2px var(--accent)}
   <!-- CHAMADOS -->
   <section class="pane" id="p-cham"><div id="chamBody"></div></section>
 
-  <footer>Booker® inteligência de negócios · Verificador de Combustível · funciona offline</footer>
+  <footer>Booker® inteligência de negócios · Posto Pro · funciona offline</footer>
 </div>
 
 <!-- MODAL TEMA -->
@@ -695,7 +695,7 @@ function mostraResultado(r,src){
    </div>
    <div class="small" style="padding:0 16px 14px">Conversão para 20 °C: gasolina e diesel pela Tabela I da Resolução ANP 894/2022; etanol pela NBR 5992. Leia a densidade com 0,0005 g/mL e a temperatura com 0,5 °C.</div></div>`;
   $('#resultado').scrollIntoView({behavior:'smooth',block:'start'});mostraFoto(r,src)}
-function texto(r){return `*VERIFICADOR DE COMBUSTÍVEL · BOOKER*\n${r.conf?'✅ CONFORME':'❌ NÃO CONFORME'}\nProduto: ${r.prod}\n${r.posto?'Posto: '+r.posto+'\n':''}Data: ${r.data.replace('T',' ')}\n${r.nf?'NF: '+r.nf+'\n':''}${r.placa?'Placa: '+r.placa+'\n':''}${r.dist?'Distribuidora: '+r.dist+'\n':''}${r.resp?'Responsável: '+r.resp+'\n':''}\n`+r.checks.map(c=>`${c.ok?'✅':'❌'} ${c.item}: ${c.valor} (limite ${c.limite})`).join('\n')}
+function texto(r){return `*POSTO PRO · BOOKER*\n${r.conf?'✅ CONFORME':'❌ NÃO CONFORME'}\nProduto: ${r.prod}\n${r.posto?'Posto: '+r.posto+'\n':''}Data: ${r.data.replace('T',' ')}\n${r.nf?'NF: '+r.nf+'\n':''}${r.placa?'Placa: '+r.placa+'\n':''}${r.dist?'Distribuidora: '+r.dist+'\n':''}${r.resp?'Responsável: '+r.resp+'\n':''}\n`+r.checks.map(c=>`${c.ok?'✅':'❌'} ${c.item}: ${c.valor} (limite ${c.limite})`).join('\n')}
 async function compartilhar(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);if(!r)return;const t=texto(r);
   if(r.foto&&navigator.canShare){try{const src=await fotoDB.get(r.id);if(src){const bin=atob(src.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
     const f=new File([a],'aspecto-'+numLaudo(r)+'.jpg',{type:'image/jpeg'});if(navigator.canShare({files:[f]})){navigator.share({files:[f],text:t+'\n📷 Foto do aspecto em anexo'}).catch(()=>{});return}}}catch(e){}}
@@ -833,7 +833,7 @@ function abrirLaudoAfer(id){const a=afers().find(x=>x.id===id);if(!a)return;cons
   ${a.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(a.obs)}</p>`:''}
   <div class="ass"><div>Responsável pela aferição<br>${esc(a.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div><div>Visto / supervisão<br>&nbsp;</div></div>
   <div class="rod">Referências: Portaria Inmetro nº 227/2022 (RTM de bombas medidoras de combustíveis líquidos) e orientações ANP/IPEM sobre o teste de 20 litros. Combustível do ensaio devolvido ao tanque de origem. Este laudo é registro de controle interno do posto e não substitui a verificação oficial do IPEM/Inmetro.
-   Código de controle: <b>${a.cod}</b> · Gerado pelo Verificador de Combustível Booker®.</div>`;
+   Código de controle: <b>${a.cod}</b> · Gerado pelo Posto Pro · Booker®.</div>`;
   $('#lWhats').style.display='';$('#lWhats').onclick=()=>enviarAfer(a.id);
   $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
 
@@ -929,7 +929,7 @@ function abrirLaudo(id){const r=store.get('booker_hist',[]).find(x=>x.id===id);i
   ${r.obs?`<h4>3. Observações</h4><p style="margin:4px 0">${esc(r.obs)}</p>`:''}<div id="laudoFoto"></div>
   <div class="ass"><div>Responsável pela análise<br>${esc(r.resp)||'&nbsp;'}</div><div>Motorista<br>${esc(r.mot)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div></div>
   <div class="rod">Densidade convertida para 20 °C pela Tabela I da Resolução ANP nº 894/2022 (gasolina e diesel) e pela ABNT NBR 5992 (etanol). Análises de campo com caráter de controle de recebimento; não substituem ensaio em laboratório.
-   Guardar este laudo junto com a nota fiscal e a amostra-testemunha. Código de controle: <b>${cod}</b> · Gerado pelo Verificador de Combustível Booker®.</div>`;
+   Guardar este laudo junto com a nota fiscal e a amostra-testemunha. Código de controle: <b>${cod}</b> · Gerado pelo Posto Pro · Booker®.</div>`;
   $('#lWhats').style.display='';$('#lWhats').onclick=()=>compartilhar(r.id);
   $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0;
   if(r.foto)fotoDB.get(r.id).then(src=>{if(src)$('#laudoFoto').innerHTML=`<h4>${r.obs?4:3}. Registro fotográfico do aspecto</h4><div class="lfoto"><img src="${src}" alt="Foto do aspecto"><small>Foto da amostra registrada no momento da análise (${dataBR(r.data)}).</small></div>`}).catch(()=>{})}
@@ -1153,7 +1153,7 @@ function textoLic(){const d=licDados();const pend=licLista(d).map(l=>({l,v:d.ite
 function relLic(){const d=licDados();const st=licLista(d).map(l=>({l,v:d.itens[l.k]||{},s:licStatus(d.itens[l.k],l.perm)}));
   $('#laudo').innerHTML=cabecalho('Relatório<b>LICENÇAS</b>','QUADRO DE LICENÇAS E DOCUMENTOS DO POSTO',esc(licPostoAtual())+' · CNPJ '+(esc(store.get('booker_ident',{}).cnpj)||'—'))+
   `<h4>Situação dos documentos</h4><table><tr><th>Documento</th><th>Órgão</th><th>Nº</th><th>Emissão</th><th>Validade</th><th>Anexo</th><th>Situação</th></tr>${st.map(({l,v,s})=>`<tr><td><b>${esc(l.n)}</b>${v.obs?'<br><small>'+esc(v.obs)+'</small>':''}</td><td>${esc(l.o)}</td><td>${esc(v.num)||'—'}</td><td>${fD(v.emi)}</td><td>${fD(v.val)}</td><td>${v.arq?'Sim':'—'}</td><td class="${s==='rep'?'no':(s==='ok'||s==='sv')?'ok':''}" style="${s==='att'?'color:#b45309;font-weight:700':''}">${SL_TXT[s]}</td></tr>`).join('')}</table>
-  <div class="rod">As exigências variam conforme o município e o estado; confirme a lista com os órgãos da sua região. Gerado pelo Verificador de Combustível Booker®.</div>`;
+  <div class="rod">As exigências variam conforme o município e o estado; confirme a lista com os órgãos da sua região. Gerado pelo Posto Pro · Booker®.</div>`;
   $('#lWhats').onclick=()=>compartilhaTexto(textoLic());
   $('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0}
 function atualizaAlertas(){const d=licDados(),L=licLista(d);const ven=L.filter(l=>licStatus(d.itens[l.k],l.perm)==='rep'),pro=L.filter(l=>licStatus(d.itens[l.k],l.perm)==='att');
@@ -1271,7 +1271,7 @@ async function relChk(id){const r=store.get('booker_chk',[]).find(x=>x.id===id);
   ${r.chamados&&r.chamados.length?`<p style="font-size:11.5px;margin:6px 0 0"><b>Chamados de manutenção pré-abertos:</b> ${r.chamados.join(', ')}</p>`:''}
   ${ncs.some(x=>x.it.foto)?'<h4>Fotos das não conformidades</h4><div class="fot" id="relFotos"></div>':''}
   <h4>${ncs.length?3:2}. Todos os itens verificados</h4><table><tr><th>Área</th><th>Item</th><th>Situação</th></tr>${r.cats.map(c=>c.it.map((it,i)=>`<tr><td>${i===0?'<b>'+esc(c.n)+'</b>':''}</td><td>${esc(it.q)}</td><td class="${it.s==='no'?'no':it.s==='ok'?'ok':''}">${{ok:'OK',att:'ATENÇÃO',no:'MANUTENÇÃO',na:'N/A','':'Sem resposta'}[it.s]}</td></tr>`).join('')).join('')}</table>
-  <div class="ass"><div>Responsável pelo checklist<br>${esc(r.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div><div>Supervisão<br>&nbsp;</div></div><div class="rod">Gerado pelo Verificador de Combustível Booker®.</div>`;
+  <div class="ass"><div>Responsável pelo checklist<br>${esc(r.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div><div>Supervisão<br>&nbsp;</div></div><div class="rod">Gerado pelo Posto Pro · Booker®.</div>`;
   $('#lWhats').onclick=()=>enviarChk(r.id);$('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0;
   const box=$('#relFotos');if(box)for(const x of ncs.filter(x=>x.it.foto)){try{const s=await fotoDB.get('chk|'+r.id+'|'+x.c.k+'|'+x.i);if(s)box.insertAdjacentHTML('beforeend',`<figure><img src="${s}" alt="Foto"><figcaption><b>${esc(x.c.n)}</b> · ${esc(x.it.q)}${x.it.obs?' — '+esc(x.it.obs):''}</figcaption></figure>`)}catch(e){}}}
 
@@ -1402,7 +1402,7 @@ async function osCham(id){const c=chams().find(x=>x.id===id);if(!c)return;
   ${c.log&&c.log.length?`<h4>3. Histórico</h4><table><tr><th>Data</th><th>Atualização</th></tr>${c.log.map(l=>`<tr><td style="white-space:nowrap">${dataBR(l.d)}</td><td>${esc(l.t)}</td></tr>`).join('')}</table>`:''}
   ${c.fotos&&c.fotos.length?'<h4>Fotos</h4><div class="fot" id="osFotos"></div>':''}
   <h4>Serviço executado</h4><p style="border-bottom:1px solid #999;height:22px;margin:4px 0"></p><p style="border-bottom:1px solid #999;height:22px;margin:4px 0"></p>
-  <div class="ass"><div>Solicitante<br>${esc(c.abertoPor)||'&nbsp;'}</div><div>Técnico / empresa<br>${esc(c.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div></div><div class="rod">Gerado pelo Verificador de Combustível Booker®.</div>`;
+  <div class="ass"><div>Solicitante<br>${esc(c.abertoPor)||'&nbsp;'}</div><div>Técnico / empresa<br>${esc(c.resp)||'&nbsp;'}</div><div>Gerente do posto<br>&nbsp;</div></div><div class="rod">Gerado pelo Posto Pro · Booker®.</div>`;
   $('#lWhats').onclick=()=>enviarCham(c.id);$('#laudoModal').classList.add('on');$('#laudoModal').scrollTop=0;
   const box=$('#osFotos');if(box)for(const f of c.fotos){try{const s=await fotoDB.get('cham|'+f);if(s)box.insertAdjacentHTML('beforeend',`<figure><img src="${s}" alt="Foto"></figure>`)}catch(e){}}}
 
